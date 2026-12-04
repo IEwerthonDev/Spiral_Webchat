@@ -1,66 +1,51 @@
-# Bem Vindos Ao Spiral Webchat!
+# Spiral Webchat
 
-Este é um projeto voltado ao aprendizado, se trata de um webchat que será feito com: 
-- **Laravel 8**
-- **Vue.js**
-- **Vuex**
-- **Laravel WebSockets**
-- **Laravel Echo**
-- **TailwindCSS**
+> **Projeto de estudo de novembro de 2020.** Foi assim que eu aprendi eventos, broadcast e WebSockets no Laravel, ainda júnior. Em dezembro de 2026 eu voltei nele só pra deixar rodando de novo: dependências atualizadas pra PHP 8.3, validação de verdade no envio, testes e um passo a passo que funciona. A ideia e a interface continuam as de 2020.
 
-### Vídeo demonstrativo a baixo
+Chat em tempo real entre usuários cadastrados. Quem recebe vê a mensagem na hora, sem atualizar a página.
 
-https://streamable.com/mo4nq5
+![Duas sessões conversando em tempo real](docs/preview.gif)
 
-Pode acompanhar o projeto e inclusive contribuir para o mesmo!
+## Como funciona
 
-## Pre-Requisistos
+1. O front (Vue 2 + Inertia) manda `POST /api/mensagens/store`.
+2. O `EnviarMensagemRequest` valida: destinatário existe, não é você, mensagem com até 2.000 caracteres.
+3. A mensagem é salva e o evento `EnviarMensagem` é transmitido no canal privado `user.{id}` do destinatário.
+4. O Laravel Echo do outro lado escuta esse canal (servidor `laravel-websockets` na porta 6001, compatível com o protocolo do Pusher) e coloca a mensagem na conversa.
 
-PHP versão >= 7.4;
+Canais privados só autorizam o próprio dono (`routes/channels.php`).
 
-Laravel versão 8;
+## Stack
 
-Composer;
+Laravel 8, Jetstream + Inertia, Vue 2, Vuex, Laravel Echo, laravel-websockets, TailwindCSS, SQLite (ou MySQL).
 
-NPM;
+## Rodando localmente
 
-MySQL 8;
+Precisa de PHP 8.1+, Composer e Node 18+.
 
-## Como rodar o sistema?
+```bash
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite   # e aponte DB_DATABASE pro caminho absoluto dele no .env
+php artisan migrate --seed
+npm run production
+```
 
-1 - rodar o composer install
+Em dois terminais:
 
-2 - rodar o npm install
+```bash
+php artisan serve
+php artisan websockets:serve
+```
 
-3 - rodar o npm run dev
+Abra http://127.0.0.1:8000 em duas janelas (uma anônima) e entre com `ana@spiral.test` e `bruno@spiral.test`, senha `password`.
 
-4 - renomear o arquivo .env.example para somente .env
+## Testes
 
-5 - dentro do arquivo .env localizar a conexão mysql e conectar com suas informações locais
+```bash
+php artisan test
+```
 
-6 - ainda dentro do arquivo .env adicionar nas configurações do pusher: 
-
-PUSHER_APP_ID=myId
-
-PUSHER_APP_KEY=myKey
-
-PUSHER_APP_SECRET=mySecrect
-
-PUSHER_APP_CLUSTER=mt1
-
-
-7 - rodar o php artisan migrate
-
-8 - rodar php artisan key:generate
-
-9 - rodar o npm run dev novamente
-
-10 - rodar o php artisan websockets:serve
-
-11 - acessar /laravel-websockets em outra aba
-
-12 - na aba do websocket clique em "conectar" 
-
-13 - aproveite a experiência de tempo real!
-
-(Caso receba vários erros no console do navegador, basta rodar novamente o php artisan serve, npm run watch e php artisan websocket:serve, dê um F5 na aba do websocket, conecta novamente o websocket e dê um F5 na aplicação!)
+Cobrem o envio (com o evento indo pro canal certo), as validações e a listagem que traz só a conversa entre as duas pessoas.

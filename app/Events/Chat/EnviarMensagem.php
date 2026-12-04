@@ -3,9 +3,7 @@
 namespace App\Events\Chat;
 
 use App\Models\Mensagem;
-use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -15,39 +13,22 @@ class EnviarMensagem implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public $mensagem;
-    public $notificacaoContato;
-
-    /**
-     * Create a new event instance.
-     *
-     * @return void
-     */
-    public function __construct(Mensagem $mensagem, int $notificacaoContato)
+    public function __construct(public Mensagem $mensagem, public int $notificacaoContato)
     {
-        $this->mensagem = $mensagem;
-        $this->notificacaoContato = $notificacaoContato;
     }
 
-    /**
-     * Get the channels the event should broadcast on.
-     *
-     * @return \Illuminate\Broadcasting\Channel|array
-     */
-    public function broadcastOn()
+    public function broadcastOn(): PrivateChannel
     {
-        return new PrivateChannel('user.'. $this->notificacaoContato);
+        return new PrivateChannel('user.' . $this->notificacaoContato);
     }
 
-    public function broadcastAs()
+    public function broadcastAs(): string
     {
         return 'EnviarMensagem';
     }
 
-    public function broadcastWith()
+    public function broadcastWith(): array
     {
-        return [
-            'mensagem' => $this->mensagem
-        ];    
+        return ['mensagem' => $this->mensagem];
     }
 }
